@@ -1,0 +1,363 @@
+{
+  "version": 1,
+  "updated": "2026-12",
+  "note": "exe=进程名(小写)；mode=auto/presence/hints；title_contains=读不到进程名时按窗口标题兜底识别；hints_start/hints_end=标题里出现这些词就认为开局/局末，可按自己游戏补。",
+  "games": [
+    {
+      "exe": "league of legends.exe",
+      "name": "英雄联盟",
+      "mode": "presence",
+      "detector": "lol",
+      "min_match_seconds": 120,
+      "note": "对局进程只在对局中存在；配合官方 Live Client Data API 拿模式/英雄/对局时长"
+    },
+    {
+      "exe": "leagueclientux.exe",
+      "name": "英雄联盟(客户端)",
+      "mode": "hints",
+      "enabled": false,
+      "note": "客户端本身不是对局，默认关闭"
+    },
+    {
+      "exe": "valorant-win64-shipping.exe",
+      "name": "无畏契约",
+      "mode": "auto",
+      "title_contains": [
+        "valorant"
+      ],
+      "min_match_seconds": 120,
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "cs2.exe",
+      "name": "反恐精英 2",
+      "mode": "auto",
+      "title_contains": [
+        "counter-strike"
+      ],
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "dota2.exe",
+      "name": "Dota 2",
+      "mode": "auto",
+      "title_contains": [
+        "dota 2"
+      ],
+      "note": ""
+    },
+    {
+      "exe": "tslgame.exe",
+      "name": "绝地求生",
+      "mode": "auto",
+      "title_contains": [
+        "playerunknown"
+      ],
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "r5apex.exe",
+      "name": "Apex 英雄",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "r5apex_dx12.exe",
+      "name": "Apex 英雄 (DX12)",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "overwatch.exe",
+      "name": "守望先锋 2",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "narakabladepoint.exe",
+      "name": "永劫无间",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "deltaforceclient-win64-shipping.exe",
+      "name": "三角洲行动",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "crossfire.exe",
+      "name": "穿越火线",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "cf.exe",
+      "name": "穿越火线",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "dnf.exe",
+      "name": "地下城与勇士",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "rocketleague.exe",
+      "name": "火箭联盟",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "rainbowsix.exe",
+      "name": "彩虹六号：围攻",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "rainbowsix_dx11.exe",
+      "name": "彩虹六号：围攻",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "rainbowsix_vulkan.exe",
+      "name": "彩虹六号：围攻",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "fortniteclient-win64-shipping.exe",
+      "name": "堡垒之夜",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "cod.exe",
+      "name": "使命召唤",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "bf2042.exe",
+      "name": "战地 2042",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "haloinfinite.exe",
+      "name": "光环：无限",
+      "mode": "auto",
+      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+    },
+    {
+      "exe": "destiny2.exe",
+      "name": "命运 2",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "wow.exe",
+      "name": "魔兽世界",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "world of warcraft.exe",
+      "name": "魔兽世界",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "ffxiv_dx11.exe",
+      "name": "最终幻想 14",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "javaw.exe",
+      "name": "我的世界 (Java)",
+      "mode": "auto",
+      "title_contains": [
+        "minecraft",
+        "我的世界"
+      ],
+      "min_match_seconds": 120,
+      "note": ""
+    },
+    {
+      "exe": "minecraft.windows.exe",
+      "name": "我的世界 (基岩版)",
+      "mode": "auto",
+      "title_contains": [
+        "minecraft",
+        "我的世界"
+      ],
+      "note": ""
+    },
+    {
+      "exe": "genshinimpact.exe",
+      "name": "原神",
+      "mode": "auto",
+      "title_contains": [
+        "原神",
+        "genshin"
+      ],
+      "note": ""
+    },
+    {
+      "exe": "yuanshen.exe",
+      "name": "原神",
+      "mode": "auto",
+      "title_contains": [
+        "原神",
+        "genshin"
+      ],
+      "note": ""
+    },
+    {
+      "exe": "starrail.exe",
+      "name": "崩坏：星穹铁道",
+      "mode": "auto",
+      "title_contains": [
+        "star rail",
+        "星穹铁道"
+      ],
+      "note": ""
+    },
+    {
+      "exe": "zenlesszonezero.exe",
+      "name": "绝区零",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "bh3.exe",
+      "name": "崩坏 3",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "client-win64-shipping.exe",
+      "name": "游戏",
+      "mode": "auto",
+      "enabled": false,
+      "note": ""
+    },
+    {
+      "exe": "eldenring.exe",
+      "name": "艾尔登法环",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "b1-win64-shipping.exe",
+      "name": "黑神话：悟空",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "cyberpunk2077.exe",
+      "name": "赛博朋克 2077",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "rdr2.exe",
+      "name": "荒野大镖客 2",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "gta5.exe",
+      "name": "GTA 5",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "witcher3.exe",
+      "name": "巫师 3",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "bg3.exe",
+      "name": "博德之门 3",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "bg3_dx11.exe",
+      "name": "博德之门 3",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "stardew valley.exe",
+      "name": "星露谷物语",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "terraria.exe",
+      "name": "泰拉瑞亚",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "factorio.exe",
+      "name": "异星工厂",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "cities2.exe",
+      "name": "城市：天际线 2",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "civilizationvi.exe",
+      "name": "文明 6",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "civilizationvi_dx12.exe",
+      "name": "文明 6 (DX12)",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "palworld-win64-shipping.exe",
+      "name": "幻兽帕鲁",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "darksoulsiii.exe",
+      "name": "黑暗之魂 3",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "sekiro.exe",
+      "name": "只狼",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "hollow_knight.exe",
+      "name": "空洞骑士",
+      "mode": "auto",
+      "note": ""
+    },
+    {
+      "exe": "limbo.exe",
+      "name": "地狱边境",
+      "mode": "auto",
+      "note": ""
+    }
+  ]
+}

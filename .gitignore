@@ -1,0 +1,25 @@
+# 构建产物
+build/
+dist/
+pack/
+*.spec
+!tools/*.spec
+
+# 运行数据
+data/
+*.db
+*.db-shm
+*.db-wal
+fishcop-boot.log
+startup-error.log
+sitguard.log
+debug-world.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 临时截图
+assets/_*.png
