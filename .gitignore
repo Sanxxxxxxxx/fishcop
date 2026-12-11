@@ -23,3 +23,5 @@ venv/
 
 # 临时截图
 assets/_*.png
+# 本地工具（gh 登录脚本等）
+.tools/
