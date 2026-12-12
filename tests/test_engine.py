@@ -15,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sitguard.config import Config
 from sitguard.engine import Engine
 from sitguard.events import (
-    BreakDetected, MatchEnd, MatchStart, ReminderDue, RestEnded, StillSitting,
-    StoodUp,
+    BreakDetected, CheckIn, MatchEnd, MatchStart, ReminderDue, RestEnded,
+    StillSitting, StoodUp,
 )
 from sitguard.games import GameDB, GameRule
 from sitguard.world import LolSnapshot, WindowInfo, World
@@ -338,6 +338,25 @@ class GameTests(unittest.TestCase):
         self.assertTrue(any(isinstance(e, RestEnded) for e in out))
         self.assertFalse(sim.engine.resting)
         self.assertGreater(sim.engine.rest_seconds_today, 300)
+
+    def test_checkin_when_idle_without_reminder(self):
+        """没有提醒、只是长时间没操作，也要问一句「还在吗」。"""
+        sim = Sim()
+        sim.engine.cfg.checkin_min = 10
+        sim.engine.cfg.checkin_enabled = True
+        sim.run(60)
+        out = sim.run(11 * 60, idle=650.0)
+        self.assertTrue(any(isinstance(e, CheckIn) for e in out))
+        self.assertTrue(sim.engine.awaiting_checkin)
+        sim.engine.resolve_checkin(True)
+        self.assertFalse(sim.engine.awaiting_checkin)
+
+    def test_checkin_off_when_zero(self):
+        sim = Sim()
+        sim.engine.cfg.checkin_min = 0
+        sim.run(60)
+        out = sim.run(20 * 60, idle=1300.0)
+        self.assertFalse(any(isinstance(e, CheckIn) for e in out))
 
     def test_lol_presence_mode(self):
         sim = Sim()

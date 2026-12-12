@@ -51,7 +51,9 @@ class Config:
 
     # ---- 起身判定（不按任何键）----
     stand_up_idle: float = 15.0
-    min_rest_seconds: float = 60.0        # 短于这个不算“休息”（只是随手停了一下）           # 提醒后多久没输入 = 你起来了
+    min_rest_seconds: float = 60.0
+    checkin_min: float = 10.0            # 多久没操作就弹「还在吗」（0 = 关）
+    checkin_enabled: bool = True        # 短于这个不算“休息”（只是随手停了一下）           # 提醒后多久没输入 = 你起来了
     stand_up_window: float = 75.0         # 观察窗口：这段时间内没起身就再喊
 
     # ---- 人在不在 ----

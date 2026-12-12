@@ -43,13 +43,14 @@ class Notifier:
         self._reminder_id = 0
         self._frames: dict[str, object] = {}
         self._pending_hwnd = 0
+        self._checkin_idle = 0.0
         self._frame_size = 0
         self._fish_item = None
         self._anim_job: str | None = None
 
     # ------------------------------------------------------------ 对外
     def show(self, ev: ReminderDue | None = None, test: bool = False,
-             allow_minimize: bool = True) -> None:
+             allow_minimize: bool = True, checkin_idle: float = 0.0) -> None:
         cfg = self.app.cfg
 
         # 独占全屏游戏会盖住一切窗口：先把它最小化，等系统切回桌面再弹
@@ -69,7 +70,7 @@ class Notifier:
             self.app.toast("警长把游戏叫到一边了，看完再切回去")
             self.app.fix_panel_geometry()
             # 全屏切换会改分辨率，等 1.2 秒让桌面稳定再摆弹窗
-            self.root.after(1200, lambda: self.show(ev, test, False))
+            self.root.after(1200, lambda: self.show(ev, test, False, checkin_idle))
             return
 
         # 有些游戏被最小化后会自己抢回前台，弹之前再确认一次
@@ -81,6 +82,7 @@ class Notifier:
                 pass
 
         self.close()
+        self._checkin_idle = float(checkin_idle)      # close() 会清空，所以放在它之后
         if cfg.sound and winsound is not None:
             try:
                 winsound.MessageBeep(0x00000040)
@@ -189,6 +191,28 @@ class Notifier:
         except Exception:
             pass
 
+    def show_checkin(self, idle_seconds: float) -> None:
+        """长时间没操作时问一句还在不在（复用同一个鱼弹窗）。"""
+        self.show(None, False, True, max(60.0, float(idle_seconds)))
+
+    def _checkin_here(self) -> None:
+        self._checkin_idle = 0.0
+        self.close()
+        try:
+            self.app.engine.resolve_checkin(True)
+        except Exception:
+            pass
+        self.app.toast("好，那就继续计时")
+
+    def _checkin_rest(self) -> None:
+        self._checkin_idle = 0.0
+        self.close()
+        try:
+            self.app.engine.resolve_checkin(False)
+        except Exception:
+            pass
+        self.app.toast("算你休息，计时有功")
+
     def close(self) -> None:
         for attr in ("_timer", "_anim_job"):
             job = getattr(self, attr, None)
@@ -198,6 +222,13 @@ class Notifier:
                 except Exception:
                     pass
                 setattr(self, attr, None)
+        pending_checkin = self._checkin_idle
+        self._checkin_idle = 0.0
+        if pending_checkin:
+            try:
+                self.app.engine.resolve_checkin(False)
+            except Exception:
+                pass
         try:
             self._frames.clear()          # 释放 PIL 帧，弹窗关了就别占着
         except Exception:
@@ -279,6 +310,13 @@ class Notifier:
 
     # ------------------------------------------------------------ 气泡
     def _texts(self, ev: ReminderDue | None, test: bool) -> tuple[str, str, str]:
+        if getattr(self, "_checkin_idle", 0):
+            mins = max(1, int(self._checkin_idle // 60))
+            return (
+                "还在吗？",
+                f"{mins} 分钟没动静了。还在就回我一句，起身走动就当休息。",
+                "点「我还在」继续计时；不理我，就当你在休息。",
+            )
         if test:
             return ("敲一下屏幕！",
                     "这是一条测试提醒。真的久坐提醒会在你连续坐满设定时长后出现。",
@@ -322,8 +360,8 @@ class Notifier:
 
         pad = int(26 * s)
         c.create_text(x0 + pad, y0 + int(26 * s), anchor="nw",
-                      text="摸鱼警长 · 敲屏幕执法", fill=theme.ACCENT,
-                      font=_f(9, True))
+                      text="摸鱼警长 · 查岗" if self._checkin_idle else "摸鱼警长 · 敲屏幕执法",
+                      fill=theme.ACCENT, font=_f(9, True))
         c.create_text(x0 + pad, y0 + int(48 * s), anchor="nw", text=title,
                       fill=theme.INK, font=_f(17, True))
         c.create_text(x0 + pad, y0 + int(88 * s), anchor="nw", text=body,
@@ -333,10 +371,14 @@ class Notifier:
 
         btns = tk.Frame(c, bg=theme.CARD)
         c.create_window(x0 + pad, y0 + h - int(58 * s), anchor="nw", window=btns)
-        self._button(btns, "我起来了", self._ack, "primary", s)
-        self._button(btns, f"{int(self.app.cfg.snooze_min)} 分钟后再喊", self._snooze,
-                     "ghost", s)
-        self._button(btns, "今天别喊了", self._dismiss, "soft", s)
+        if getattr(self, "_checkin_idle", 0):
+            self._button(btns, "我还在", self._checkin_here, "primary", s)
+            self._button(btns, "刚起来了", self._checkin_rest, "ghost", s)
+        else:
+            self._button(btns, "我起来了", self._ack, "primary", s)
+            self._button(btns, f"{int(self.app.cfg.snooze_min)} 分钟后再喊", self._snooze,
+                         "ghost", s)
+            self._button(btns, "今天别喊了", self._dismiss, "soft", s)
 
         # 右上角：关闭按钮（×）+ 自动收起倒计时
         bx = x0 + w - int(22 * s)

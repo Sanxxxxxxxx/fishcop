@@ -84,3 +84,12 @@ class RestEnded:
     seconds: float
 
     kind = "rest_end"
+
+@dataclass
+class CheckIn:
+    """长时间没有操作（不是在提醒流程里）——问一句还在不在。"""
+
+    at: float
+    idle_seconds: float
+
+    kind = "checkin"

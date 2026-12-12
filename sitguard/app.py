@@ -15,8 +15,8 @@ from .engine import Engine
 from dataclasses import replace
 
 from .events import (
-    BreakDetected, MatchEnd, MatchStart, ReminderDue, RestEnded, StillSitting,
-    StoodUp,
+    BreakDetected, CheckIn, MatchEnd, MatchStart, ReminderDue, RestEnded,
+    StillSitting, StoodUp,
 )
 from .games import GameDB
 from .lol import LoLClient
@@ -269,6 +269,10 @@ class App:
                 self.store.add_event("match_start", ev.game)
             elif isinstance(ev, BreakDetected):
                 self.store.add_event("break", f"{int(ev.away_seconds)}s")
+            elif isinstance(ev, CheckIn):
+                if self.notifier.win is None:
+                    self.notifier.show_checkin(ev.idle_seconds)
+                self.store.add_event("checkin", f"{int(ev.idle_seconds)}s")
             elif isinstance(ev, RestEnded):
                 try:
                     self.store.add_rest(ev.seconds)

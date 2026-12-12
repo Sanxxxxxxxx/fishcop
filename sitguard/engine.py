@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from .classify import classify
 from .config import Config
 from .events import (
+    CheckIn,
     RestEnded,
     ActivityChanged,
     BreakDetected,
@@ -67,7 +68,9 @@ class Engine:
 
         self.away = False
         self.away_since: float | None = None
-        self.rest_start: float | None = None        # 正在休息（离开键盘）的起点
+        self.rest_start: float | None = None
+        self.awaiting_checkin = False
+        self._checkin_armed = True        # 正在休息（离开键盘）的起点
         self.rest_seconds_today = 0.0
 
         self.awaiting_ack = False
@@ -284,6 +287,18 @@ class Engine:
                 self.away = False
                 self.away_since = None
 
+        # ---- 长时间没操作：问一句还在不在 ----
+        idle = float(getattr(w, "idle_seconds", 0.0) or 0.0)
+        checkin_on = (self.cfg.checkin_enabled and self.cfg.checkin_min > 0
+                      and not self.tracker.in_match and self.pending is None
+                      and not self.awaiting_checkin)
+        if checkin_on and idle >= self.cfg.checkin_min * 60.0 and self._checkin_armed:
+            self._checkin_armed = False
+            self.awaiting_checkin = True
+            events.append(CheckIn(at=now, idle_seconds=idle))
+        elif idle < self.cfg.stand_up_idle and not self.awaiting_checkin:
+            self._checkin_armed = True
+
         # ---- 起身判定：不按任何键 ----
         stand_events = self._watch_stand(w)
         events.extend(stand_events)
@@ -412,6 +427,18 @@ class Engine:
             self.awaiting_stand = True
             self.stand_from = now
             self.stand_deadline = now + self.cfg.stand_up_window
+
+    def resolve_checkin(self, still_here: bool) -> float:
+        """回应「还在吗」：still_here=True 表示人一直在（继续计时），否则算休息。"""
+        self.awaiting_checkin = False
+        self._checkin_armed = True
+        rest = 0.0
+        if not still_here:
+            self._start_rest(self.now)
+            return 0.0
+        # 人一直在：把这次误判的休息撤掉，重新开始计久坐
+        self._reset_sitting(self.now)
+        return rest
 
     def _reset_sitting(self, now: float) -> None:
         self.sitting_seconds = 0.0
