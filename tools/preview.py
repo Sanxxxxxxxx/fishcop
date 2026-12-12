@@ -47,6 +47,8 @@ def state(app: App, kind: str) -> dict:
         "pending": False,
         "stand": False,
         "stand_left": 0.0,
+        "resting": False,
+        "rest_seconds": 0.0,
         "toast": "",
         "today": fake_today(),
     }
@@ -69,6 +71,13 @@ def state(app: App, kind: str) -> dict:
         base["stand"] = True
         base["stand_left"] = 48
         base["sitting"] = 49 * 60
+    elif kind == "rest":
+        base["activity"] = Activity(category="away")
+        base["resting"] = True
+        base["rest_seconds"] = 6 * 60 + 42
+        base["sitting"] = 0
+        base["next_due"] = 45 * 60
+        base["today"]["rest_seconds"] = 23 * 60
     elif kind == "away":
         base["activity"] = Activity(category="away")
         base["away"] = True

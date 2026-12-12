@@ -15,7 +15,8 @@ from .engine import Engine
 from dataclasses import replace
 
 from .events import (
-    BreakDetected, MatchEnd, MatchStart, ReminderDue, StillSitting, StoodUp,
+    BreakDetected, MatchEnd, MatchStart, ReminderDue, RestEnded, StillSitting,
+    StoodUp,
 )
 from .games import GameDB
 from .lol import LoLClient
@@ -267,6 +268,14 @@ class App:
                 self.store.add_event("match_start", ev.game)
             elif isinstance(ev, BreakDetected):
                 self.store.add_event("break", f"{int(ev.away_seconds)}s")
+            elif isinstance(ev, RestEnded):
+                try:
+                    self.store.add_rest(ev.seconds)
+                except Exception:
+                    pass
+                mins = int(ev.seconds // 60)
+                secs = int(ev.seconds % 60)
+                self.toast(f"休息了 {mins} 分 {secs} 秒，久坐计时归零")
 
     def toast(self, text: str, seconds: float = 6.0) -> None:
         self._toast = text
@@ -321,6 +330,8 @@ class App:
         return {
             "now": eng.now + (elapsed if live else 0.0),
             "sitting": sitting,
+            "resting": bool(eng.resting),
+            "rest_seconds": (eng.rest_seconds if eng.resting else 0.0),
             "interval": max(1.0, self.cfg.reminder_interval_min * 60.0),
             "next_due": next_due,
             "paused": eng.paused,

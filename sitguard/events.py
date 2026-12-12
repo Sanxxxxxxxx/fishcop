@@ -75,3 +75,12 @@ class ActivityChanged:
 
 
 Event = object  # 仅供类型注解的宽松别名
+
+@dataclass
+class RestEnded:
+    """离开键盘的一段时间结束（有输入了）。"""
+
+    at: float
+    seconds: float
+
+    kind = "rest_end"

@@ -295,6 +295,9 @@ class Panel:
         self.today_total.configure(text=f"已记录 {fmt_hm(today['total_seconds'])}")
         self._render_bars(today["categories"])
         foot = f"提醒 {today['reminders']} 次 · 起身 {today['stood']} 次"
+        rest_min = int(today.get("rest_seconds", 0.0) // 60)
+        if rest_min:
+            foot += f" · 休息 {rest_min} 分钟"
         if today["deferred"]:
             foot += f" · 局末补发 {today['deferred']} 次"
         self.today_foot.configure(text=foot)
@@ -354,22 +357,29 @@ class Panel:
         width = max(4, int(13 * s))
         c.create_arc(*box, start=90, extent=-359.9, style="arc",
                      outline=theme.CARD_SOFT, width=width)
+        resting = bool(st.get("resting"))
         interval = max(1.0, st["interval"])
         frac = min(1.0, st["sitting"] / interval)
-        col = theme.ACCENT
+        col = theme.MINT if resting else theme.ACCENT
         if st["paused"]:
             col = theme.LINE
         elif st["pending"] or st["defer"]:
             col = theme.YELLOW
         elif st.get("stand"):
             col = theme.MINT
-        if frac > 0.004:
+        if resting:
+            c.create_arc(*box, start=90, extent=-359.9, style="arc",
+                         outline=theme.MINT, width=width)
+        elif frac > 0.004:
             c.create_arc(*box, start=90, extent=-359.9 * frac, style="arc",
                          outline=col, width=width)
         cx, cy = size / 2, y0 + d / 2
-        c.create_text(cx, cy - int(12 * s), text=fmt_hms(st["sitting"]),
+        big = fmt_hms(st["rest_seconds"]) if resting else fmt_hms(st["sitting"])
+        c.create_text(cx, cy - int(12 * s), text=big,
                       fill=theme.INK, font=theme.font(26, True))
-        if st["paused"]:
+        if resting:
+            sub = "离开键盘 · 有输入就继续"
+        elif st["paused"]:
             sub = f"{fmt_countdown(st['paused_left'])} 后回来"
         elif st["pending"]:
             sub = "局末再喊你"
@@ -383,8 +393,15 @@ class Panel:
                       fill=theme.DIM if st["paused"] else col,
                       font=theme.font(9, True))
 
+        try:
+            self.gauge_tag.configure(
+                text="休息中" if resting else "椅子封印",
+                fg=theme.MINT if resting else theme.DIM)
+        except Exception:
+            pass
+
         # 鱼贴在进度末端
-        if frac > 0.01 and self._fish_img is not None:
+        if not resting and frac > 0.01 and self._fish_img is not None:
             ang = math.radians(90 - 359.9 * frac)
             r = d / 2
             c.create_image(cx + r * math.cos(ang), cy - r * math.sin(ang),

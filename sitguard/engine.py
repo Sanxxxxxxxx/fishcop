@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from .classify import classify
 from .config import Config
 from .events import (
+    RestEnded,
     ActivityChanged,
     BreakDetected,
     MatchEnd,
@@ -66,6 +67,8 @@ class Engine:
 
         self.away = False
         self.away_since: float | None = None
+        self.rest_start: float | None = None        # 正在休息（离开键盘）的起点
+        self.rest_seconds_today = 0.0
 
         self.awaiting_ack = False
         self.awaiting_stand = False
@@ -104,6 +107,7 @@ class Engine:
             "threshold": round(self.threshold, 1),
             "wall": time.time(),
             "day": time.strftime("%Y-%m-%d"),
+            "rest": round(self.rest_seconds, 1) if self.resting else 0.0,
         }
 
     def restore_state(self, data: dict | None, max_gap: float = 300.0) -> bool:
@@ -123,6 +127,31 @@ class Engine:
         self.sitting_seconds = sitting
         self.threshold = max(sitting + 60.0, threshold)
         return True
+
+    @property
+    def resting(self) -> bool:
+        return self.rest_start is not None
+
+    @property
+    def rest_seconds(self) -> float:
+        """本次已经休息了多久（秒）。"""
+        if self.rest_start is None:
+            return 0.0
+        return max(0.0, self.now - self.rest_start)
+
+    def _start_rest(self, now: float) -> None:
+        if self.rest_start is None:
+            self.rest_start = now
+
+    def _end_rest(self, now: float) -> float:
+        if self.rest_start is None:
+            return 0.0
+        dur = max(0.0, now - self.rest_start)
+        self.rest_start = None
+        if dur >= self.cfg.min_rest_seconds:
+            self.rest_seconds_today += dur
+            return dur
+        return 0.0
 
     @property
     def next_due_in(self) -> float | None:
@@ -256,10 +285,20 @@ class Engine:
                 self.away_since = None
 
         # ---- 起身判定：不按任何键 ----
-        events.extend(self._watch_stand(w))
+        stand_events = self._watch_stand(w)
+        events.extend(stand_events)
 
-        # ---- 久坐累计 ----
-        if not self.away:
+        # ---- 休息计时 ----
+        if any(isinstance(e, (StoodUp, BreakDetected)) for e in stand_events + events):
+            self._start_rest(now)
+        if self.rest_start is not None and w.idle_seconds < self.cfg.stand_up_idle:
+            rest = self._end_rest(now)
+            if rest > 0:
+                events.append(RestEnded(at=now, seconds=rest))
+                self._reset_sitting(now)
+
+        # ---- 久坐累计（休息中不计）----
+        if not self.away and not self.resting:
             self.sitting_seconds += dt
 
         # ---- 活动识别（展示 + 统计）----

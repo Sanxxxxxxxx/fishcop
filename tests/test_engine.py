@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sitguard.config import Config
 from sitguard.engine import Engine
 from sitguard.events import (
-    BreakDetected, MatchEnd, MatchStart, ReminderDue, StillSitting, StoodUp,
+    BreakDetected, MatchEnd, MatchStart, ReminderDue, RestEnded, StillSitting,
+    StoodUp,
 )
 from sitguard.games import GameDB, GameRule
 from sitguard.world import LolSnapshot, WindowInfo, World
@@ -312,6 +313,31 @@ class GameTests(unittest.TestCase):
         fresh = Sim()
         self.assertFalse(fresh.engine.restore_state(snap))
         self.assertEqual(fresh.engine.sitting_seconds, 0.0)
+
+    def test_rest_timer_stops_sitting_and_resumes_on_input(self):
+        """提醒后离开键盘：久坐停、休息开始；回来有输入：休息结束、久坐归零。"""
+        sim = Sim()
+        sim.cfg.reminder_interval_min = 20
+        sim.cfg.min_rest_seconds = 30
+        sim.engine.cfg.reminder_interval_min = 20
+        sim.engine.cfg.min_rest_seconds = 30
+        sim.engine.threshold = 20 * 60.0
+        # 坐到到点提醒
+        out = sim.run(20 * 60 + 5)
+        self.assertTrue(any(isinstance(e, ReminderDue) for e in out))
+        # 离开键盘 20 秒
+        sim.run(30, idle=20.0)
+        self.assertTrue(sim.engine.resting)
+        self.assertLess(sim.engine.sitting_seconds, 2.0)
+        # 休息 6 分钟
+        sim.run(6 * 60, idle=120.0)
+        self.assertGreater(sim.engine.rest_seconds, 300)
+        self.assertLess(sim.engine.sitting_seconds, 2.0)
+        # 回来
+        out = sim.run(5, idle=0.5)
+        self.assertTrue(any(isinstance(e, RestEnded) for e in out))
+        self.assertFalse(sim.engine.resting)
+        self.assertGreater(sim.engine.rest_seconds_today, 300)
 
     def test_lol_presence_mode(self):
         sim = Sim()

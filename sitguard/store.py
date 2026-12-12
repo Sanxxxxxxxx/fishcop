@@ -33,6 +33,13 @@ CREATE TABLE IF NOT EXISTS matches(
   day TEXT NOT NULL, game TEXT NOT NULL,
   start_ts REAL NOT NULL, end_ts REAL NOT NULL, seconds REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS rests(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    day TEXT NOT NULL,
+    ts REAL NOT NULL,
+    seconds REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS stands(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   day TEXT NOT NULL, ts REAL NOT NULL, sitting REAL NOT NULL DEFAULT 0
@@ -135,6 +142,18 @@ class Store:
         except sqlite3.Error:
             pass
 
+    def add_rest(self, seconds: float, day: str | None = None) -> None:
+        if seconds <= 0:
+            return
+        try:
+            self.conn.execute(
+                "INSERT INTO rests(day, ts, seconds) VALUES(?,?,?)",
+                (day or day_key(), time.time(), float(seconds)),
+            )
+            self.conn.commit()
+        except Exception:
+            pass
+
     def add_event(self, kind: str, payload: str = "") -> None:
         try:
             self.conn.execute(
@@ -157,6 +176,7 @@ class Store:
             "matches": 0,
             "match_seconds": 0.0,
             "stood": 0,
+            "rest_seconds": 0.0,
         }
         try:
             rows = self.conn.execute(
@@ -175,6 +195,8 @@ class Store:
             ).fetchone()
             out["matches"] = int(r[0] or 0) if r else 0
             out["match_seconds"] = float(r[1] or 0.0) if r else 0.0
+            r = self.conn.execute("SELECT SUM(seconds) FROM rests WHERE day=?", (day,)).fetchone()
+            out["rest_seconds"] = float(r[0] or 0.0) if r else 0.0
             r = self.conn.execute("SELECT COUNT(*) FROM stands WHERE day=?", (day,)).fetchone()
             out["stood"] = int(r[0] or 0) if r else 0
         except sqlite3.Error:
