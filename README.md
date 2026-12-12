@@ -8,7 +8,7 @@ Windows 桌面久坐提醒工具。长时间连续工作会提醒你起身；同
 
 **下载**：见 [Releases](https://github.com/Sanxxxxxxxx/fishcop/releases) —— 安装包 `FishCop-Setup.exe`，或便携版 `FishCop-2.0.0-portable.zip`。
 
-![主界面](assets/preview_game.png)
+![主界面](assets/preview_panel.png)
 
 ---
 
