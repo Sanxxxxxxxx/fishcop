@@ -91,5 +91,6 @@ class CheckIn:
 
     at: float
     idle_seconds: float
+    attempt: int = 1        # 1=第一次问，2=十分钟后再问一次
 
     kind = "checkin"

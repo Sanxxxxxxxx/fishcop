@@ -271,7 +271,8 @@ class App:
                 self.store.add_event("break", f"{int(ev.away_seconds)}s")
             elif isinstance(ev, CheckIn):
                 if self.notifier.win is None:
-                    self.notifier.show_checkin(ev.idle_seconds)
+                    self.notifier.show_checkin(ev.idle_seconds,
+                                               getattr(ev, "attempt", 1))
                 self.store.add_event("checkin", f"{int(ev.idle_seconds)}s")
             elif isinstance(ev, RestEnded):
                 try:

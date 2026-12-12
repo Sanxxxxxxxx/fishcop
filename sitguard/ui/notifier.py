@@ -44,6 +44,7 @@ class Notifier:
         self._frames: dict[str, object] = {}
         self._pending_hwnd = 0
         self._checkin_idle = 0.0
+        self._checkin_attempt = 1
         self._frame_size = 0
         self._fish_item = None
         self._anim_job: str | None = None
@@ -191,8 +192,9 @@ class Notifier:
         except Exception:
             pass
 
-    def show_checkin(self, idle_seconds: float) -> None:
-        """长时间没操作时问一句还在不在（复用同一个鱼弹窗）。"""
+    def show_checkin(self, idle_seconds: float, attempt: int = 1) -> None:
+        """长时间没操作时问一句还在不在（复用同一个鱼弹窗，最多问两次）。"""
+        self._checkin_attempt = int(attempt)
         self.show(None, False, True, max(60.0, float(idle_seconds)))
 
     def _checkin_here(self) -> None:
@@ -312,10 +314,16 @@ class Notifier:
     def _texts(self, ev: ReminderDue | None, test: bool) -> tuple[str, str, str]:
         if getattr(self, "_checkin_idle", 0):
             mins = max(1, int(self._checkin_idle // 60))
+            if getattr(self, "_checkin_attempt", 1) >= 2:
+                return (
+                    "再问一次：还在吗？",
+                    f"已经 {mins} 分钟没动静了。这次不理，我就不再打扰。",
+                    "点「我还在」继续计时；不回就当你不在，之后不再问。",
+                )
             return (
                 "还在吗？",
                 f"{mins} 分钟没动静了。还在就回我一句，起身走动就当休息。",
-                "点「我还在」继续计时；不理我，就当你在休息。",
+                "点「我还在」继续计时；不理我，十分钟后再问一次。",
             )
         if test:
             return ("敲一下屏幕！",

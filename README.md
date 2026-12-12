@@ -129,6 +129,7 @@ Windows 桌面久坐提醒工具。长时间连续工作会提醒你起身；同
 | `snooze_min` (10) | 「再等一会儿」 |
 | `renag_min` (5) | 没起身的话多久再喊 |
 | `checkin_min` (10) | 多久没操作就弹「还在吗」询问（0 = 关） |
+| `checkin_repeat_min` (10) | 第一次没回应时隔多久再问一次；之后不再问 |
 | `min_rest_seconds` (60) | 短于这个不算休息 |
 | `popup_seconds` (25) | 弹窗停留 |
 | `stand_up_idle` (15) | 提醒后多久没输入 = 你起来了 |

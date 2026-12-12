@@ -351,6 +351,27 @@ class GameTests(unittest.TestCase):
         sim.engine.resolve_checkin(True)
         self.assertFalse(sim.engine.awaiting_checkin)
 
+    def test_checkin_asks_twice_then_stops(self):
+        """离开期间最多问两次：第一次 + 10 分钟后一次，之后不再打扰；回来才重置。"""
+        sim = Sim()
+        sim.engine.cfg.checkin_min = 10
+        sim.engine.cfg.checkin_repeat_min = 10
+        sim.run(60)
+        asks = []
+        for _ in range(60 * 60):          # 一小时没人
+            out = sim.tick(1.0, idle=3000.0)
+            for e in out:
+                if isinstance(e, CheckIn):
+                    asks.append((round(sim.t, 0), e.attempt))
+            if sim.engine.awaiting_checkin:
+                sim.engine.resolve_checkin(False)      # 超时没人理
+        self.assertEqual([a[1] for a in asks], [1, 2])
+        # 第二次在第一次之后约 10 分钟
+        self.assertGreaterEqual((asks[1][0] - asks[0][0]) / 60.0, 9.5)
+        # 回来有输入 → 重新计数
+        sim.tick(1.0, idle=0.0)
+        self.assertEqual(sim.engine.checkin_count, 0)
+
     def test_checkin_off_when_zero(self):
         sim = Sim()
         sim.engine.cfg.checkin_min = 0
