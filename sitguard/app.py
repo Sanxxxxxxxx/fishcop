@@ -164,6 +164,7 @@ class App:
     def run(self) -> None:
         if self.cfg.start_minimized and self.tray is not None:
             self.root.after(400, self.root.withdraw)
+        self.root.after(1500, win32.trim_working_set)
         self.root.after(60, self._tick)
         if getattr(self, "_resumed", False):
             mins = int(self.engine.sitting_seconds // 60)
@@ -184,7 +185,7 @@ class App:
     def fix_panel_geometry(self) -> None:
         """显示模式切换（全屏游戏最小化）后，把面板尺寸掰回正常。"""
         try:
-            from .ui.panel import BODY_H, H, W
+            from .ui.panel import H, W
 
             if self.panel.mini.win is not None:
                 return
@@ -494,6 +495,7 @@ class App:
     def show_mini(self) -> None:
         try:
             self.root.withdraw()
+            self.root.after(800, win32.trim_working_set)
             self.panel.mini.show()
             self.panel.mini.render(self._state())
         except Exception:
@@ -517,6 +519,7 @@ class App:
         if self.tray is not None:
             try:
                 self.root.withdraw()
+                self.root.after(800, win32.trim_working_set)
             except Exception:
                 pass
             return

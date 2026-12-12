@@ -71,6 +71,10 @@ class Store:
         except sqlite3.Error as exc:
             raise RuntimeError(f"打不开数据库：{self.path}（{exc}）") from exc
         self.conn.execute("PRAGMA journal_mode=WAL")
+        # 更省内存/IO：缓存降到 512KB，同步模式 NORMAL（WAL 下足够安全）
+        self.conn.execute("PRAGMA cache_size=-512")
+        self.conn.execute("PRAGMA synchronous=NORMAL")
+        self.conn.execute("PRAGMA wal_autocheckpoint=256")
         self.conn.executescript(_SCHEMA)
         self.conn.commit()
 

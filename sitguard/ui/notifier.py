@@ -24,6 +24,12 @@ except Exception:  # pragma: no cover
 
 MAGIC = "#FF00FE"      # 抠掉的透明色（几乎不会出现在界面里）
 W, H = 460, 620
+POPUP_SCALE = 0.72      # 相对面板 DPI 再缩一圈：面积约原来的一半
+FONT_SCALE = 0.80       # 字号缩得少一点，保证还能看清
+
+
+def _f(px, bold: bool = False):
+    return theme.font(max(7, int(round(px * FONT_SCALE))), bold)
 
 
 class Notifier:
@@ -94,7 +100,7 @@ class Notifier:
             except Exception:
                 pass
 
-        s = self.app.scale if hasattr(self.app, "scale") else 1.0
+        s = (self.app.scale if hasattr(self.app, "scale") else 1.0) * POPUP_SCALE
         w, h = int(W * s), int(H * s)
         win = tk.Toplevel(self.root)
         win.overrideredirect(True)
@@ -192,6 +198,10 @@ class Notifier:
                 except Exception:
                     pass
                 setattr(self, attr, None)
+        try:
+            self._frames.clear()          # 释放 PIL 帧，弹窗关了就别占着
+        except Exception:
+            pass
         if self.win is not None:
             try:
                 self.win.destroy()
@@ -276,7 +286,7 @@ class Notifier:
         sitting = ev.sitting_seconds if ev else 0.0
         if ev is not None and ev.deferred and ev.game:
             m = fmt_hm(ev.match_seconds) if ev.match_seconds else "一局"
-            return (f"这局打完了，起来！",
+            return ("这局打完了，起来！",
                     f"刚才《{ev.game}》那局 {m}，警长一直蹲在角落没敢出声。"
                     f"现在你已经坐了 {fmt_hm(sitting)}。",
                     "对局中绝不打扰你，这是规矩。现在该动一动了。")
@@ -313,13 +323,13 @@ class Notifier:
         pad = int(26 * s)
         c.create_text(x0 + pad, y0 + int(26 * s), anchor="nw",
                       text="摸鱼警长 · 敲屏幕执法", fill=theme.ACCENT,
-                      font=theme.font(9, True))
+                      font=_f(9, True))
         c.create_text(x0 + pad, y0 + int(48 * s), anchor="nw", text=title,
-                      fill=theme.INK, font=theme.font(17, True))
+                      fill=theme.INK, font=_f(17, True))
         c.create_text(x0 + pad, y0 + int(88 * s), anchor="nw", text=body,
-                      fill=theme.MUTED, font=theme.font(10), width=w - 2 * pad)
+                      fill=theme.MUTED, font=_f(10), width=w - 2 * pad)
         c.create_text(x0 + pad, y0 + int(160 * s), anchor="nw", text=hint,
-                      fill=theme.DIM, font=theme.font(9), width=w - 2 * pad)
+                      fill=theme.DIM, font=_f(9), width=w - 2 * pad)
 
         btns = tk.Frame(c, bg=theme.CARD)
         c.create_window(x0 + pad, y0 + h - int(58 * s), anchor="nw", window=btns)
@@ -335,7 +345,7 @@ class Notifier:
         ring = c.create_oval(bx - rad, by - rad, bx + rad, by + rad,
                              fill=theme.CARD_SOFT, outline="")
         cross = c.create_text(bx, by, text="×", fill=theme.MUTED,
-                              font=theme.font(12, True))
+                              font=_f(12, True))
         for item in (ring, cross):
             c.tag_bind(item, "<Button-1>", lambda e: self.close())
             c.tag_bind(item, "<Enter>", lambda e: c.configure(cursor="hand2"))
@@ -344,7 +354,7 @@ class Notifier:
         self._left = int(self.app.cfg.popup_seconds)
         self._count = c.create_text(x0 + w - pad - int(28 * s), y0 + int(26 * s),
                                     anchor="ne", text="", fill=theme.DIM,
-                                    font=theme.font(8))
+                                    font=_f(8))
         self._tick_countdown()
 
     def _button(self, parent, text: str, command, kind: str, s: float) -> None:
@@ -354,7 +364,7 @@ class Notifier:
             "soft": (theme.CARD, theme.DIM, theme.CARD_SOFT),
         }
         bg, fg, hover = palette[kind]
-        lbl = tk.Label(parent, text=text, bg=bg, fg=fg, font=theme.font(9, True),
+        lbl = tk.Label(parent, text=text, bg=bg, fg=fg, font=_f(9, True),
                        padx=int(13 * s), pady=int(7 * s), cursor="hand2")
         lbl.pack(side="left", padx=(0, int(8 * s)))
         lbl.bind("<Button-1>", lambda e: command())

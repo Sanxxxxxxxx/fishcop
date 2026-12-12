@@ -26,6 +26,8 @@ from ctypes import wintypes
 IS_WINDOWS = sys.platform == "win32"
 
 # ---------------------------------------------------------------- 常量
+SM_CXSCREEN = 0
+SM_CYSCREEN = 1
 GWL_STYLE = -16
 GWL_EXSTYLE = -20
 WS_CAPTION = 0x00C00000
@@ -371,13 +373,6 @@ def process_times(pid: int) -> float | None:
                 pass
 
 
-def get_parent(hwnd: int) -> int:
-    try:
-        return int(user32.GetParent(wintypes.HWND(hwnd)) or 0)
-    except Exception:
-        return 0
-
-
 def minimize_window(hwnd: int) -> bool:
     """让窗口最小化。用 WM_SYSCOMMAND/SC_MINIMIZE 走“用户点最小化”的那条路，
     很多全屏游戏会忽略 ShowWindow(SW_MINIMIZE)，但对这条消息是买账的。"""
@@ -388,23 +383,6 @@ def minimize_window(hwnd: int) -> bool:
         # PostMessage 不阻塞：SendMessage 遇到卡住的游戏线程会把 UI 一起冻住
         user32.PostMessageW(h, 0x0112, 0xF020, 0)       # WM_SYSCOMMAND / SC_MINIMIZE
         return True
-    except Exception:
-        return False
-
-
-def window_above(mine: int, other: int) -> bool:
-    """other 是否排在 mine 上面（z 序更靠前）。"""
-    try:
-        h = user32.GetTopWindow(None)
-        guard = 0
-        while h and guard < 400:
-            guard += 1
-            if h == mine:
-                return False
-            if h == other:
-                return True
-            h = user32.GetWindow(wintypes.HWND(h), 2)   # GW_HWNDNEXT
-        return False
     except Exception:
         return False
 
@@ -434,29 +412,6 @@ def force_foreground(hwnd: int) -> bool:
         return False
 
 
-def dark_titlebar(hwnd: int) -> bool:
-    """让系统标题栏跟着变深色（Win10 1809+）。"""
-    if not IS_WINDOWS or not hwnd:
-        return False
-    try:
-        dwm = ctypes.WinDLL("dwmapi")
-        dwm.DwmSetWindowAttribute.argtypes = [
-            wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
-        dwm.DwmSetWindowAttribute.restype = ctypes.c_long
-        value = ctypes.c_int(1)
-        for attr in (20, 19):  # DWMWA_USE_IMMERSIVE_DARK_MODE / 旧编号
-            if dwm.DwmSetWindowAttribute(
-                wintypes.HWND(hwnd), attr, ctypes.byref(value), ctypes.sizeof(value)
-            ) == 0:
-                # 属性设好后要强制重画一次非客户区，否则标题栏还是白的
-                swp = 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020
-                user32.SetWindowPos(wintypes.HWND(hwnd), None, 0, 0, 0, 0, swp)
-                return True
-    except Exception:
-        pass
-    return False
-
-
 def set_dpi_aware() -> None:
     if not IS_WINDOWS:
         return
@@ -472,6 +427,18 @@ def set_dpi_aware() -> None:
             user32.SetProcessDPIAware()
         except Exception:
             pass
+
+
+def trim_working_set() -> bool:
+    """把驻留集还给系统（缩到托盘后调用）。私有提交不变，只是允许换出。"""
+    try:
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        psapi.EmptyWorkingSet.argtypes = [wintypes.HANDLE]
+        psapi.EmptyWorkingSet.restype = wintypes.BOOL
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        return bool(psapi.EmptyWorkingSet(kernel32.GetCurrentProcess()))
+    except Exception:
+        return False
 
 
 def screen_size() -> tuple[int, int]:
