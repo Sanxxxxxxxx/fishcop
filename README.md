@@ -6,6 +6,8 @@ Windows 桌面久坐提醒工具。长时间连续工作会提醒你起身；同
 - **无需按任何键**：提醒后只要离开键盘 15 秒即视为起身，久坐计时归零；仍在操作则 5 分钟后再次提醒；
 - **记录当前活动**：按前台进程与窗口标题归入 12 类活动，生成当日各类时长统计。
 
+**下载**：见 [Releases](https://github.com/Sanxxxxxxxx/fishcop/releases) —— 安装包 `FishCop-Setup.exe`，或便携版 `FishCop-2.0.0-portable.zip`。
+
 ![主界面](assets/preview_game.png)
 
 ---
