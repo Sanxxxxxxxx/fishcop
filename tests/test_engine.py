@@ -158,8 +158,10 @@ class StandUpTests(unittest.TestCase):
         sim.run(61)
         self.assertTrue(any(isinstance(e, ReminderDue) for e in sim.events))
         self.assertTrue(sim.engine.awaiting_stand)
-        # 提醒后只是停下不再敲键盘 —— 不点任何按钮
-        out = sim.tick(idle=9.0)
+        # 提醒后只是停下不再敲键盘 —— 不点任何按钮（需要连续 45 秒没输入）
+        out = []
+        for _ in range(3):
+            out += sim.tick(dt=1.0, idle=50.0)
         self.assertTrue(any(isinstance(e, StoodUp) for e in out))
         self.assertLess(sim.engine.sitting_seconds, 3)
         self.assertFalse(sim.engine.awaiting_stand)
@@ -325,8 +327,8 @@ class GameTests(unittest.TestCase):
         # 坐到到点提醒
         out = sim.run(20 * 60 + 5)
         self.assertTrue(any(isinstance(e, ReminderDue) for e in out))
-        # 离开键盘 20 秒
-        sim.run(30, idle=20.0)
+        # 离开键盘（连续 50 秒没输入才算真起身）
+        sim.run(60, idle=50.0)
         self.assertTrue(sim.engine.resting)
         self.assertLess(sim.engine.sitting_seconds, 2.0)
         # 休息 6 分钟
@@ -350,6 +352,32 @@ class GameTests(unittest.TestCase):
         self.assertTrue(sim.engine.awaiting_checkin)
         sim.engine.resolve_checkin(True)
         self.assertFalse(sim.engine.awaiting_checkin)
+
+    def test_short_pause_is_not_standing_up(self):
+        """看弹窗时停顿 20 秒不算起身：久坐不清零，5 分钟后还能再提醒。"""
+        sim = Sim()
+        sim.engine.cfg.stand_up_confirm = 45
+        sim.engine.cfg.reminder_interval_min = 1
+        sim.engine.threshold = 60.0
+        out = sim.run(70)
+        self.assertTrue(any(isinstance(e, ReminderDue) for e in out))
+        before = sim.engine.sitting_seconds
+        sim.run(10, idle=20.0)                # 停顿 20 秒
+        self.assertFalse(sim.engine.stand_up_count)
+        self.assertGreater(sim.engine.sitting_seconds, before)
+        # 窗口结束 → 判定还坐着
+        out = sim.run(80, idle=20.0)
+        self.assertTrue(any(isinstance(e, StillSitting) for e in out))
+
+    def test_long_absence_counts_as_standing_up(self):
+        sim = Sim()
+        sim.engine.cfg.stand_up_confirm = 45
+        sim.engine.threshold = 60.0
+        sim.run(70)
+        before = sim.engine.stand_up_count
+        out = sim.run(80, idle=60.0)
+        self.assertTrue(any(isinstance(e, StoodUp) for e in out))
+        self.assertEqual(sim.engine.stand_up_count, before + 1)
 
     def test_checkin_asks_twice_then_stops(self):
         """离开期间最多问两次：第一次 + 10 分钟后一次，之后不再打扰；回来才重置。"""

@@ -340,7 +340,9 @@ class Engine:
     def _watch_stand(self, w: World) -> list:
         if not self.awaiting_stand or self.tracker.in_match:
             return []
-        if w.idle_seconds >= self.cfg.stand_up_idle:
+        # 只有连续 stand_up_confirm 秒没有输入，才算真的起身；
+        # 15~45 秒的停顿（看弹窗、发呆）不算，久坐时长保留。
+        if w.idle_seconds >= self.cfg.stand_up_confirm:
             sitting = self.sitting_seconds
             self.awaiting_stand = False
             self.awaiting_ack = False
