@@ -51,7 +51,6 @@ class Config:
 
     # ---- 起身判定（不按任何键）----
     stand_up_idle: float = 15.0
-    stand_up_confirm: float = 45.0       # 连续这么久没输入才算「真的起身」（短停顿不算）
     min_rest_seconds: float = 60.0
     checkin_min: float = 10.0            # 多久没操作就弹「还在吗」（0 = 关）
     checkin_repeat_min: float = 10.0     # 第一次没回应，隔这么久再问一次（之后不再问）
