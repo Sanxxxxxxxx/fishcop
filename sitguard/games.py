@@ -33,6 +33,7 @@ class GameRule:
     hints_end: list[str] = field(default_factory=list)
     title_contains: list[str] = field(default_factory=list)
     min_match_seconds: float | None = None
+    cursor_in_game: bool = False    # 对局中光标也会露出来（买装备 / 打字）
     note: str = ""
 
     @property
@@ -66,6 +67,7 @@ class GameDB:
                 hints_end=[str(x) for x in item.get("hints_end", [])],
                 title_contains=[str(x) for x in item.get("title_contains", [])],
                 min_match_seconds=item.get("min_match_seconds"),
+                cursor_in_game=bool(item.get("cursor_in_game", False)),
                 note=str(item.get("note", "")),
             )
             self.add(rule)
@@ -366,11 +368,14 @@ class GameTracker:
             # 全屏本身分不高（大厅也全屏），光标藏没藏才是关键
             if getattr(win, "fullscreen", False) or getattr(win, "geom_missing", False):
                 score += 0.25
+            cpu = float(w.cpu.get(exe, 0.0) or 0.0)
             if getattr(win, "cursor_hidden", False):
                 score += 0.55
+            elif rule.cursor_in_game and cpu >= 200.0:
+                # 对局中也会出现光标（买装备、打字），但游戏还在满负荷跑
+                score += 0.20
             else:
                 score -= 0.10          # 光标露出来 = 大概率在菜单
-            cpu = float(w.cpu.get(exe, 0.0) or 0.0)
             if cpu >= 25.0:
                 score += 0.10
             elif cpu >= 8.0:

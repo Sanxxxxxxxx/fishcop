@@ -294,6 +294,36 @@ class GameTests(unittest.TestCase):
         self.assertTrue(any(isinstance(e, MatchEnd) for e in out))
         self.assertFalse(sim.engine.tracker.in_match)
 
+    def test_valorant_buy_menu_cursor_visible_keeps_match(self):
+        """对局中买装备 / 打字时出现光标，但 CPU 还在高位：不能算对局结束。"""
+        sim = Sim()
+        win_match = WindowInfo(hwnd=9, pid=9, exe="valorant-win64-shipping.exe",
+                               title="VALORANT", geom_missing=True, foreground=True,
+                               cursor_hidden=True)
+        sim.run(10, windows=(win_match,), exe="valorant-win64-shipping.exe", cpu=600.0, d3d=True)
+        self.assertTrue(sim.engine.tracker.in_match)
+        win_buy = WindowInfo(hwnd=9, pid=9, exe="valorant-win64-shipping.exe",
+                             title="VALORANT", geom_missing=True, foreground=True,
+                             cursor_hidden=False)
+        out = sim.run(40, windows=(win_buy,), exe="valorant-win64-shipping.exe", cpu=600.0, d3d=True)
+        self.assertFalse(any(isinstance(e, MatchEnd) for e in out))
+        self.assertTrue(sim.engine.tracker.in_match)
+
+    def test_valorant_lobby_cursor_visible_cpu_115_exits(self):
+        """真回到大厅：光标可见 + CPU 只有 ~115% → 判定局末。"""
+        sim = Sim()
+        win_match = WindowInfo(hwnd=9, pid=9, exe="valorant-win64-shipping.exe",
+                               title="VALORANT", geom_missing=True, foreground=True,
+                               cursor_hidden=True)
+        sim.run(10, windows=(win_match,), exe="valorant-win64-shipping.exe", cpu=600.0, d3d=True)
+        self.assertTrue(sim.engine.tracker.in_match)
+        win_lobby = WindowInfo(hwnd=9, pid=9, exe="valorant-win64-shipping.exe",
+                               title="VALORANT", geom_missing=True, foreground=True,
+                               cursor_hidden=False)
+        out = sim.run(30, windows=(win_lobby,), exe="valorant-win64-shipping.exe", cpu=115.0, d3d=True)
+        self.assertTrue(any(isinstance(e, MatchEnd) for e in out))
+        self.assertFalse(sim.engine.tracker.in_match)
+
     def test_counter_survives_restart(self):
         """杀掉进程再启动，这一轮的久坐时长要能接上。"""
         sim = Sim()

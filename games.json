@@ -26,7 +26,8 @@
         "valorant"
       ],
       "min_match_seconds": 120,
-      "note": "大厅也全屏，靠 CPU 占用区分局内外"
+      "note": "大厅也全屏，靠光标 + CPU 区分局内外；对局中买装备/打字会出现光标",
+      "cursor_in_game": true
     },
     {
       "exe": "cs2.exe",
