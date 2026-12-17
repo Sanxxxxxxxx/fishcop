@@ -358,6 +358,15 @@
       "name": "地狱边境",
       "mode": "auto",
       "note": ""
+    },
+    {
+      "exe": "yirenzhixia.exe",
+      "name": "异人之下",
+      "mode": "auto",
+      "title_contains": [
+        "异人之下"
+      ],
+      "note": "Unity 全屏游戏（腾讯）；默认按全屏+光标+CPU 自动判定"
     }
   ]
 }
